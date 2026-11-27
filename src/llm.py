@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from functools import lru_cache
 from typing import Any, Sequence
 
 from dotenv import load_dotenv
@@ -12,6 +13,11 @@ from config import DEFAULT_GEMINI_MODEL
 load_dotenv()
 
 NOT_FOUND_ANSWER = "I could not find that information in the uploaded documents."
+
+
+@lru_cache(maxsize=2)
+def _get_client(api_key: str) -> genai.Client:
+    return genai.Client(api_key=api_key)
 
 
 def generate_answer(
@@ -61,7 +67,7 @@ QUESTION:
 
 ANSWER:"""
 
-    response = genai.Client(api_key=api_key).models.generate_content(
+    response = _get_client(api_key).models.generate_content(
         model=model_name,
         contents=prompt,
     )

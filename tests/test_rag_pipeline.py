@@ -271,9 +271,9 @@ class LLMTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY is missing"):
                 generate_answer("question", context)
 
-    @patch("src.llm.genai.Client")
-    def test_answer_sources_are_built_from_retrieved_metadata(self, mock_client) -> None:
-        mock_client.return_value.models.generate_content.return_value = SimpleNamespace(
+    @patch("src.llm._get_client")
+    def test_answer_sources_are_built_from_retrieved_metadata(self, get_client) -> None:
+        get_client.return_value.models.generate_content.return_value = SimpleNamespace(
             text="Grounded answer."
         )
         context = [
@@ -294,7 +294,21 @@ class LLMTests(unittest.TestCase):
             result["sources"],
             [{"document_name": "source.pdf", "page": 4}],
         )
-        mock_client.return_value.models.generate_content.assert_called_once()
+        get_client.return_value.models.generate_content.assert_called_once()
+
+    @patch("src.llm.genai.Client")
+    def test_gemini_client_is_reused_between_requests(self, mock_client) -> None:
+        from src.llm import _get_client
+
+        _get_client.cache_clear()
+        try:
+            first = _get_client("test-key")
+            second = _get_client("test-key")
+        finally:
+            _get_client.cache_clear()
+
+        self.assertIs(first, second)
+        mock_client.assert_called_once_with(api_key="test-key")
 
 
 class PipelineTests(unittest.TestCase):
