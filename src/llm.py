@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import time
 from functools import lru_cache
 from typing import Any, Sequence
 
@@ -13,6 +14,7 @@ from config import DEFAULT_GEMINI_MODEL
 load_dotenv()
 
 NOT_FOUND_ANSWER = "I could not find that information in the uploaded documents."
+MAX_GENERATION_ATTEMPTS = 3
 
 
 @lru_cache(maxsize=2)
@@ -67,10 +69,19 @@ QUESTION:
 
 ANSWER:"""
 
-    response = _get_client(api_key).models.generate_content(
-        model=model_name,
-        contents=prompt,
-    )
+    client = _get_client(api_key)
+    for attempt in range(MAX_GENERATION_ATTEMPTS):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+            )
+            break
+        except genai.errors.APIError as error:
+            if error.code != 503 or attempt + 1 == MAX_GENERATION_ATTEMPTS:
+                raise
+            time.sleep(2**attempt)
+
     if not response.text:
         raise RuntimeError("Gemini returned an empty response.")
     return {"answer": response.text.strip(), "sources": sources}

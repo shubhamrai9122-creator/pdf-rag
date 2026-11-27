@@ -113,6 +113,8 @@ application-generated source labels. The instructions tell Gemini to use only
 the supplied context, explain simply, distinguish uncertainty, and avoid
 inventing facts or citations. The default model is `gemini-3.8-flash`; set
 `GEMINI_MODEL` in `.env` or use **Settings** to choose another supported model.
+Temporary Gemini 503 availability errors are retried up to three times with
+short exponential delays; persistent errors are shown in the chat.
 If no relevant context is found, the application returns a clear not-found
 answer without calling Gemini.
 
@@ -212,6 +214,8 @@ judgments.
   `GEMINI_API_KEY`, then restart Streamlit.
 - **Gemini model returns 404:** set `GEMINI_MODEL=gemini-3.8-flash` in `.env`
   or choose a currently supported model in **Settings**.
+- **Gemini returns 503 UNAVAILABLE:** the app retries briefly; if Gemini remains
+  busy, wait a little and submit the question again.
 - **Scanned PDF or no text found:** OCR the PDF first; PyMuPDF extracts existing
   text but does not perform OCR.
 - **Password-protected or corrupted PDF:** upload a valid, unlocked copy.

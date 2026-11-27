@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import numpy as np
 import pymupdf as fitz
+from google.genai.errors import ServerError
 
 from src.chunking import split_pages
 from src.embeddings import embed_texts
@@ -316,6 +317,49 @@ class LLMTests(unittest.TestCase):
             get_client.return_value.models.generate_content.call_args.kwargs["model"],
             DEFAULT_GEMINI_MODEL,
         )
+
+    @patch("src.llm.time.sleep")
+    @patch("src.llm._get_client")
+    def test_temporary_unavailable_error_is_retried(
+        self, get_client, sleep
+    ) -> None:
+        get_client.return_value.models.generate_content.side_effect = [
+            ServerError(503, {"error": {"status": "UNAVAILABLE"}}),
+            SimpleNamespace(text="Grounded answer."),
+        ]
+        context = [
+            {
+                "text": "Passage one.",
+                "metadata": {"document_name": "source.pdf", "page": 4},
+            }
+        ]
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            result = generate_answer("question", context)
+
+        self.assertEqual(result["answer"], "Grounded answer.")
+        self.assertEqual(
+            get_client.return_value.models.generate_content.call_count, 2
+        )
+        sleep.assert_called_once_with(1)
+
+    @patch("src.llm.time.sleep")
+    @patch("src.llm._get_client")
+    def test_non_503_api_errors_are_not_retried(self, get_client, sleep) -> None:
+        get_client.return_value.models.generate_content.side_effect = ServerError(
+            500, {"error": {"status": "INTERNAL"}}
+        )
+        context = [
+            {
+                "text": "Passage one.",
+                "metadata": {"document_name": "source.pdf", "page": 4},
+            }
+        ]
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            with self.assertRaises(ServerError):
+                generate_answer("question", context)
+
+        get_client.return_value.models.generate_content.assert_called_once()
+        sleep.assert_not_called()
 
     @patch("src.llm.genai.Client")
     def test_gemini_client_is_reused_between_requests(self, mock_client) -> None:
