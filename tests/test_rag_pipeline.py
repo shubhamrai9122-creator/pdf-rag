@@ -296,6 +296,27 @@ class LLMTests(unittest.TestCase):
         )
         get_client.return_value.models.generate_content.assert_called_once()
 
+    @patch("src.llm._get_client")
+    def test_default_model_is_passed_to_gemini(self, get_client) -> None:
+        from config import DEFAULT_GEMINI_MODEL
+
+        get_client.return_value.models.generate_content.return_value = SimpleNamespace(
+            text="Grounded answer."
+        )
+        context = [
+            {
+                "text": "Passage one.",
+                "metadata": {"document_name": "source.pdf", "page": 4},
+            }
+        ]
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}):
+            generate_answer("question", context)
+
+        self.assertEqual(
+            get_client.return_value.models.generate_content.call_args.kwargs["model"],
+            DEFAULT_GEMINI_MODEL,
+        )
+
     @patch("src.llm.genai.Client")
     def test_gemini_client_is_reused_between_requests(self, mock_client) -> None:
         from src.llm import _get_client

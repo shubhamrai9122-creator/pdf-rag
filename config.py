@@ -24,4 +24,6 @@ EMBEDDING_MODEL_OPTIONS = [
     "sentence-transformers/all-MiniLM-L6-v2",
     "sentence-transformers/all-mpnet-base-v2",
 ]
-DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+if DEFAULT_GEMINI_MODEL == "gemini-2.5-flash":
+    DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"

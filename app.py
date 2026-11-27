@@ -65,6 +65,8 @@ if "embedding_model" not in st.session_state:
     st.session_state.embedding_model = DEFAULT_EMBEDDING_MODEL
 if "gemini_model" not in st.session_state:
     st.session_state.gemini_model = DEFAULT_GEMINI_MODEL
+elif st.session_state.gemini_model == "gemini-2.5-flash":
+    st.session_state.gemini_model = DEFAULT_GEMINI_MODEL
 
 with st.sidebar:
     st.title("📚 PDF RAG")
