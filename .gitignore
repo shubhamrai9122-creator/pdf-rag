@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.streamlit/secrets.toml
+data/uploads/
+vectorstore/
+data/*.json
+chroma_db/
+documents/*.pdf
+.pytest_cache/
+.coverage
